@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home Hub - 4 Relay Control</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --card-active: #0284c7;
+            --neon-blue: #38bdf8;
+            --neon-green: #4ade80;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); display: flex; justify-content: center; min-height: 100vh; padding: 20px; }
+        .app-container { width: 100%; max-width: 400px; }
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 15px 5px 25px; }
+        .header h1 { font-size: 1.2rem; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
+        .status-badge { font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; background: #334155; color: var(--text-muted); }
+        .status-badge.connected { background: rgba(74, 222, 128, 0.2); color: var(--neon-green); }
+        
+        .panel-title { font-size: 1.1rem; margin-bottom: 15px; color: var(--text-muted); font-weight: 500; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        
+        .card {
+            background: var(--card-bg); border-radius: 20px; padding: 20px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            height: 170px; border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.3s ease; cursor: pointer; user-select: none;
+        }
+        .card.active {
+            background: linear-gradient(145deg, #0369a1, #0284c7);
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+        }
+        .card-top { display: flex; justify-content: space-between; align-items: center; }
+        .icon-box { width: 42px; height: 42px; border-radius: 12px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+        .state-text { font-size: 0.75rem; font-weight: bold; color: var(--text-muted); }
+        .card.active .state-text { color: #fff; }
+        
+        .device-name { font-size: 1rem; font-weight: 600; margin-top: 15px; line-height: 1.3; }
+        .toggle-btn {
+            margin-top: 12px; padding: 8px; border-radius: 12px; text-align: center;
+            background: rgba(0,0,0,0.25); font-size: 0.8rem; font-weight: bold; color: var(--text-muted);
+        }
+        .card.active .toggle-btn { background: #fff; color: #0284c7; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1>🏠 HOME HUB</h1>
+        <span id="connStatus" class="status-badge">Menghubungkan...</span>
+    </div>
+
+    <div class="panel-title">4 Relay Control Panel</div>
+    
+    <div class="grid">
+        <div class="card" id="card-1" onclick="toggleRelay(1)">
+            <div class="card-top">
+                <div class="icon-box">💡</div>
+                <span class="state-text" id="status-1">OFF</span>
+            </div>
+            <div>
+                <div class="device-name">Lampu Ruang Tamu</div>
+                <div class="toggle-btn" id="btn-1">MATI</div>
+            </div>
+        </div>
+
+        <div class="card" id="card-2" onclick="toggleRelay(2)">
+            <div class="card-top">
+                <div class="icon-box">🌀</div>
+                <span class="state-text" id="status-2">OFF</span>
+            </div>
+            <div>
+                <div class="device-name">Kipas Dapur</div>
+                <div class="toggle-btn" id="btn-2">MATI</div>
+            </div>
+        </div>
+
+        <div class="card" id="card-3" onclick="toggleRelay(3)">
+            <div class="card-top">
+                <div class="icon-box">🚪</div>
+                <span class="state-text" id="status-3">OFF</span>
+            </div>
+            <div>
+                <div class="device-name">Pintu Garasi</div>
+                <div class="toggle-btn" id="btn-3">MATI</div>
+            </div>
+        </div>
+
+        <div class="card" id="card-4" onclick="toggleRelay(4)">
+            <div class="card-top">
+                <div class="icon-box">🔌</div>
+                <span class="state-text" id="status-4">OFF</span>
+            </div>
+            <div>
+                <div class="device-name">Stopkontak Kamar</div>
+                <div class="toggle-btn" id="btn-4">MATI</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // GANTI NAMA TOPIK INI AGAR UNIK DAN TIDAK BENTROK DENGAN ORANG LAIN
+    const TOPIC_PREFIX = "smarthome/QIKHE/relay/"; 
+    
+    const clientID = "web_client_" + Math.random().toString(16).substr(2, 8);
+    const client = new Paho.MQTT.Client("broker.hivemq.com", 8884, "/mqtt", clientID);
+    
+    let relayStates = { 1: false, 2: false, 3: false, 4: false };
+
+    client.onConnectionLost = (responseObject) => {
+        const badge = document.getElementById("connStatus");
+        badge.innerText = "Terputus";
+        badge.classList.remove("connected");
+    };
+
+    client.onMessageArrived = (message) => {
+        const topic = message.destinationName;
+        const payload = message.payloadString;
+        
+        for (let i = 1; i <= 4; i++) {
+            if (topic === TOPIC_PREFIX + i + "/status") {
+                const isOn = (payload === "ON");
+                relayStates[i] = isOn;
+                updateUI(i, isOn);
+            }
+        }
+    };
+
+    client.connect({
+        useSSL: true,
+        onSuccess: () => {
+            const badge = document.getElementById("connStatus");
+            badge.innerText = "Online";
+            badge.classList.add("connected");
+            // Subscribe ke status masing-masing relay agar sinkron
+            for (let i = 1; i <= 4; i++) {
+                client.subscribe(TOPIC_PREFIX + i + "/status");
+            }
+        }
+    });
+
+    function toggleRelay(num) {
+        const nextState = !relayStates[num];
+        const command = nextState ? "ON" : "OFF";
+        
+        const message = new Paho.MQTT.Message(command);
+        message.destinationName = TOPIC_PREFIX + num + "/set";
+        client.send(message);
+        
+        // Update tampilan langsung untuk responsivitas
+        relayStates[num] = nextState;
+        updateUI(num, nextState);
+    }
+
+    function updateUI(num, isOn) {
+        const card = document.getElementById(`card-${num}`);
+        const statusText = document.getElementById(`status-${num}`);
+        const btnText = document.getElementById(`btn-${num}`);
+        
+        if (isOn) {
+            card.classList.add("active");
+            statusText.innerText = "ON";
+            btnText.innerText = "NYALA";
+        } else {
+            card.classList.remove("active");
+            statusText.innerText = "OFF";
+            btnText.innerText = "MATI";
+        }
+    }
+</script>
+</body>
+</html>
