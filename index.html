@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lemonade Home CC18/11 - 4 Device Control</title>
+    <title>Lemonade Garen Blok CC:18 No:11 - 4 Device Control</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
     <style>
         :root {
@@ -52,29 +52,13 @@
 </head>
 <body>
 
-div class="app-container">
+<div class="app-container">
     <div class="header">
-        <h1 style="display: flex; align-items: center; gap: 10px;">
-            <svg width="32" height="32" viewBox="0 0 200 200" xmlns="http://w3.org" style="flex-shrink: 0;">
-                <!-- Tangkai Cokelat -->
-                <rect x="142" y="65" width="28" height="10" rx="3" transform="rotate(-38 142 65)" fill="#5c3a21" stroke="#000" stroke-width="5"/>
-                <!-- Daun Hijau -->
-                <path d="M125 72 C115 35, 130 15, 135 15 C145 20, 155 45, 132 74 Z" fill="#4caf50" stroke="#000" stroke-width="6" stroke-linejoin="round"/>
-                <!-- Badan Lemon Kuning -->
-                <path d="M45 145 C30 120, 45 75, 95 65 C120 60, 138 68, 148 75 C155 85, 152 105, 145 125 C135 155, 85 175, 55 162 C45 158, 40 152, 45 145 Z" fill="#f4d03f" stroke="#000" stroke-width="7" stroke-linejoin="round"/>
-                <!-- Kilau Cahaya Putih -->
-                <path d="M58 115 C65 92, 85 80, 105 78" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
-                <!-- Bintik Tekstur Lemon -->
-                <circle cx="75" cy="140" r="3" fill="#d4ac0d"/>
-                <circle cx="100" cy="142" r="3" fill="#d4ac0d"/>
-                <circle cx="122" cy="128" r="3" fill="#d4ac0d"/>
-            </svg>
-            HOME HUB
-        </h1>
+        <h1>🍋 HOME HUB</h1>
         <span id="connStatus" class="status-badge">Menghubungkan...</span>
-    </div
+    </div>
 
-    <div class="panel-title">4 Device Control Panel</div>
+    <div class="panel-title">4 Devive Control Panel</div>
     
     <div class="grid">
         <div class="card" id="card-1" onclick="toggleRelay(1)">
@@ -101,7 +85,7 @@ div class="app-container">
 
         <div class="card" id="card-3" onclick="toggleRelay(3)">
             <div class="card-top">
-                <div class="icon-box">🚪</div>
+                <div class="icon-box">💡</div>
                 <span class="state-text" id="status-3">OFF</span>
             </div>
             <div>
