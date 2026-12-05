@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lemonade Garen Blok CC:18 No:11 - 4 Device Control</title>
+    <title>Lemonade Garden Blok CC:18 No:11 - Smart Home Control</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
     <style>
         :root {
@@ -12,6 +12,8 @@
             --card-active: #0284c7;
             --neon-blue: #38bdf8;
             --neon-green: #4ade80;
+            --neon-orange: #fb923c;
+            --neon-red: #f87171;
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
         }
@@ -19,13 +21,82 @@
         body { background-color: var(--bg-dark); color: var(--text-main); display: flex; justify-content: center; min-height: 100vh; padding: 20px; }
         .app-container { width: 100%; max-width: 400px; }
         .header { display: flex; justify-content: space-between; align-items: center; padding: 15px 5px 25px; }
-        .header h1 { font-size: 1.2rem; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
-        .status-badge { font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; background: #334155; color: var(--text-muted); }
+        .header h1 { font-size: 1.15rem; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
+        .status-badge { font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; background: #334155; color: var(--text-muted); white-space: nowrap; }
         .status-badge.connected { background: rgba(74, 222, 128, 0.2); color: var(--neon-green); }
         
-        .panel-title { font-size: 1.1rem; margin-bottom: 15px; color: var(--text-muted); font-weight: 500; }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .panel-title { font-size: 1rem; margin-bottom: 12px; color: var(--text-muted); font-weight: 500; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; }
         
+        /* Sensor Cards */
+        .sensor-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 18px;
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .sensor-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+        .sensor-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .temp-color { color: var(--neon-orange); }
+        .hum-color { color: var(--neon-blue); }
+
+        /* Master Control Buttons */
+        .master-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .master-btn {
+            padding: 12px;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.08);
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+        .btn-on-all {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--neon-blue);
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+        .btn-on-all:active {
+            background: var(--card-active);
+            color: #fff;
+            transform: scale(0.97);
+        }
+        .btn-off-all {
+            background: rgba(248, 113, 113, 0.15);
+            color: var(--neon-red);
+            border-color: rgba(248, 113, 113, 0.3);
+        }
+        .btn-off-all:active {
+            background: #dc2626;
+            color: #fff;
+            transform: scale(0.97);
+        }
+
+        /* Relay Cards */
         .card {
             background: var(--card-bg); border-radius: 20px; padding: 20px;
             display: flex; flex-direction: column; justify-content: space-between;
@@ -58,8 +129,39 @@
         <span id="connStatus" class="status-badge">Menghubungkan...</span>
     </div>
 
-    <div class="panel-title">4 Devive Control Panel</div>
+    <!-- Monitor Suhu & Kelembapan -->
+    <div class="panel-title">Realtime Ruangan</div>
+    <div class="grid">
+        <div class="sensor-card">
+            <div class="sensor-header">
+                <span>🌡️</span>
+                <span>Temperatur</span>
+            </div>
+            <div class="sensor-value temp-color">
+                <span id="temp-val">--</span>°C
+            </div>
+        </div>
+
+        <div class="sensor-card">
+            <div class="sensor-header">
+                <span>💧</span>
+                <span>Kelembapan</span>
+            </div>
+            <div class="sensor-value hum-color">
+                <span id="hum-val">--</span>%
+            </div>
+        </div>
+    </div>
+
+    <!-- Kontrol 4 Perangkat -->
+    <div class="panel-title">4 Device Control Panel</div>
     
+    <!-- Tombol Master ON ALL / OFF ALL -->
+    <div class="master-controls">
+        <button class="master-btn btn-on-all" onclick="setAllRelays(true)">⚡ ON ALL</button>
+        <button class="master-btn btn-off-all" onclick="setAllRelays(false)">⏻ OFF ALL</button>
+    </div>
+
     <div class="grid">
         <div class="card" id="card-1" onclick="toggleRelay(1)">
             <div class="card-top">
@@ -109,7 +211,10 @@
 
 <script>
     // GANTI NAMA TOPIK INI AGAR UNIK DAN TIDAK BENTROK DENGAN ORANG LAIN
-    const TOPIC_PREFIX = "smarthome/QIKHE/relay/"; 
+    const BASE_TOPIC = "smarthome/QIKHE/";
+    const RELAY_PREFIX = BASE_TOPIC + "relay/";
+    const TEMP_TOPIC = BASE_TOPIC + "sensor/temp";
+    const HUM_TOPIC = BASE_TOPIC + "sensor/hum";
     
     const clientID = "web_client_" + Math.random().toString(16).substr(2, 8);
     const client = new Paho.MQTT.Client("broker.hivemq.com", 8884, "/mqtt", clientID);
@@ -126,8 +231,19 @@
         const topic = message.destinationName;
         const payload = message.payloadString;
         
+        // Cek pesan dari sensor suhu & kelembapan
+        if (topic === TEMP_TOPIC) {
+            document.getElementById("temp-val").innerText = parseFloat(payload).toFixed(1);
+            return;
+        }
+        if (topic === HUM_TOPIC) {
+            document.getElementById("hum-val").innerText = Math.round(parseFloat(payload));
+            return;
+        }
+
+        // Cek pesan status relay
         for (let i = 1; i <= 4; i++) {
-            if (topic === TOPIC_PREFIX + i + "/status") {
+            if (topic === RELAY_PREFIX + i + "/status") {
                 const isOn = (payload === "ON");
                 relayStates[i] = isOn;
                 updateUI(i, isOn);
@@ -141,24 +257,38 @@
             const badge = document.getElementById("connStatus");
             badge.innerText = "Online";
             badge.classList.add("connected");
+            
+            // Subscribe ke topik sensor
+            client.subscribe(TEMP_TOPIC);
+            client.subscribe(HUM_TOPIC);
+
             // Subscribe ke status masing-masing relay agar sinkron
             for (let i = 1; i <= 4; i++) {
-                client.subscribe(TOPIC_PREFIX + i + "/status");
+                client.subscribe(RELAY_PREFIX + i + "/status");
             }
         }
     });
 
     function toggleRelay(num) {
         const nextState = !relayStates[num];
-        const command = nextState ? "ON" : "OFF";
-        
+        sendRelayCommand(num, nextState);
+    }
+
+    function setAllRelays(targetState) {
+        for (let i = 1; i <= 4; i++) {
+            sendRelayCommand(i, targetState);
+        }
+    }
+
+    function sendRelayCommand(num, state) {
+        const command = state ? "ON" : "OFF";
         const message = new Paho.MQTT.Message(command);
-        message.destinationName = TOPIC_PREFIX + num + "/set";
+        message.destinationName = RELAY_PREFIX + num + "/set";
         client.send(message);
         
         // Update tampilan langsung untuk responsivitas
-        relayStates[num] = nextState;
-        updateUI(num, nextState);
+        relayStates[num] = state;
+        updateUI(num, state);
     }
 
     function updateUI(num, isOn) {
